@@ -4347,3 +4347,8 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 
 /* etykiety pol formularza (styl Webflow "All Form Labels" daje 500) */
 .contact-hero .input-label { font-weight: 400; }
+
+/* ARTICLE-LIST-ITEM: gdy jest link do wideo, widac wideo; gdy pusty, obraz */
+.article-list-item [data-bunny-background-init]:not([data-player-src]),
+.article-list-item [data-bunny-background-init][data-player-src=""] { display: none; }
+.article-list-item figure:has(> [data-player-src]:not([data-player-src=""]):not(.w-condition-invisible)) > img { display: none; }
