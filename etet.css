@@ -4348,13 +4348,19 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 /* etykiety pol formularza (styl Webflow "All Form Labels" daje 500) */
 .contact-hero .input-label { font-weight: 400; }
 
-/* ARCHIWUM REALIZACJI: masonry w samym CSS (kolumny; kafle moga miec rozna wysokosc,
-   kolejnosc idzie z gory na dol, kolumna po kolumnie) */
-.post-grid { column-count: 1; column-gap: 3rem; }
-@media (min-width: 500px) { .post-grid { column-count: 2; } }
-@media (min-width: 760px) { .post-grid { column-count: 3; } }
-@media (min-width: 960px) { .post-grid { column-count: 4; column-gap: 4rem; } }
-.post-preview { display: inline-block; width: 100%; break-inside: avoid; padding: 3rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+/* ARCHIWUM REALIZACJI: masonry z pierwszym kaflem na 2 kolumny.
+   Uklad dopina skrypt w embedzie na stronie (dodaje klase is-masonry i wysokosci);
+   bez skryptu (w Designerze) jest zwykla siatka. */
+.post-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 3rem; align-items: start; }
+@media (min-width: 500px) { .post-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 760px) { .post-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 960px) { .post-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 4rem; } }
+.post-grid.is-masonry { grid-auto-rows: 4px; grid-auto-flow: row dense; row-gap: 0; }
+.post-preview { padding: 3rem 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+@media (min-width: 500px) {
+  .post-grid > .post-preview:first-child { grid-column: span 2; }
+  .post-grid > .post-preview:first-child .post-title { font-size: 2.4rem; }
+}
 .post-preview .post-image-link { display: block; }
 .post-preview .post-image-link img { display: block; width: 100%; height: auto; }
 .post-preview .post-title { margin: 1.4rem 0 .5rem; font-size: 1.8rem; line-height: 1.2; font-weight: 500; }
