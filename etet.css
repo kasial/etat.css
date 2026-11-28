@@ -4347,8 +4347,3 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 
 /* etykiety pol formularza (styl Webflow "All Form Labels" daje 500) */
 .contact-hero .input-label { font-weight: 400; }
-
-/* kontakt: header lezy na ciemnym filmie, wiec tekst bialy (bez skryptu .et) */
-body:has(.contact-hero) .sh,
-body:has(.contact-hero) .sh .sh-toggle { color: #fff; }
-body:has(.contact-hero) .sh .sh-toggle__bg { background-color: rgba(255, 255, 255, .15); }
