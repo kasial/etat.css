@@ -4366,3 +4366,13 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 .post-preview .post-title { margin: 1.4rem 0 .5rem; font-size: 1.8rem; line-height: 1.2; font-weight: 500; }
 .post-preview .byline { font-size: 1.4rem; opacity: .6; }
 .post-preview .post-year { margin-top: .5rem; font-size: 1.2rem; opacity: .4; }
+
+/* linie miedzy kolumnami (od 2 kolumn); --pad = odstep od linii do kafla */
+@media (min-width: 500px) {
+  .post-grid { --pad: 1.5rem; column-gap: 0; margin-left: calc(-1 * var(--pad)); clip-path: inset(0 0 0 var(--pad)); }
+  .post-preview { position: relative; padding-left: var(--pad); padding-right: var(--pad); }
+  /* linia po lewej stronie kafla; w pierwszej kolumnie obcina ja clip-path.
+     bottom: -4px zakrywa przerwe z zaokraglenia wysokosci w masonry */
+  .post-preview::before { content: ""; position: absolute; top: 0; bottom: -4px; left: 0; width: 1px; background-color: color-mix(in srgb, currentColor 12%, transparent); }
+}
+@media (min-width: 960px) { .post-grid { --pad: 2rem; column-gap: 0; } }
