@@ -4367,12 +4367,27 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 .post-preview .byline { font-size: 1.4rem; opacity: .6; }
 .post-preview .post-year { margin-top: .5rem; font-size: 1.2rem; opacity: .4; }
 
-/* linie miedzy kolumnami (od 2 kolumn); --pad = odstep od linii do kafla */
+/* linie miedzy kolumnami: rysuje je siatka (nie kafle), od gory do dolu;
+   --pad = odstep od linii do kafla */
 @media (min-width: 500px) {
-  .post-grid { --pad: 1.5rem; column-gap: 0; margin-left: calc(-1 * var(--pad)); clip-path: inset(0 0 0 var(--pad)); }
-  .post-preview { position: relative; padding-left: var(--pad); padding-right: var(--pad); }
-  /* linia po lewej stronie kafla; w pierwszej kolumnie obcina ja clip-path.
-     bottom: -4px zakrywa przerwe z zaokraglenia wysokosci w masonry */
-  .post-preview::before { content: ""; position: absolute; top: 0; bottom: -4px; left: 0; width: 1px; background-color: color-mix(in srgb, currentColor 12%, transparent); }
+  .post-grid {
+    --pad: 1.5rem;
+    --line: linear-gradient(color-mix(in srgb, currentColor 12%, transparent), color-mix(in srgb, currentColor 12%, transparent));
+    column-gap: 0;
+    margin-left: calc(-1 * var(--pad));
+    margin-right: calc(-1 * var(--pad));
+    background-image: var(--line);
+    background-repeat: no-repeat;
+    background-size: 1px 100%;
+    background-position: 50% 0;
+  }
+  .post-preview { padding-left: var(--pad); padding-right: var(--pad); }
+  /* duzy kafel przykrywa linie, ktora przechodzilaby przez jego srodek */
+  .post-grid > .post-preview:first-child { background-color: var(--theme-background); }
 }
-@media (min-width: 960px) { .post-grid { --pad: 2rem; column-gap: 0; } }
+@media (min-width: 760px) {
+  .post-grid { background-image: var(--line), var(--line); background-position: 33.333% 0, 66.667% 0; }
+}
+@media (min-width: 960px) {
+  .post-grid { --pad: 2rem; column-gap: 0; background-image: var(--line), var(--line), var(--line); background-position: 25% 0, 50% 0, 75% 0; }
+}
