@@ -1,41 +1,5 @@
 /**********1*********/
 
-@font-face {
-  font-family: SuisseIntl;
-  src: url("https://cdn.prod.website-files.com/69ad67532171d0f190636f13/69ad68467cdee786dd1a8b33_SuisseIntl-Medium.woff2")
-    format("woff2");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: SuisseIntl;
-  src: url("https://cdn.prod.website-files.com/69ad67532171d0f190636f13/69b1e33c2764555d5933933e_SuisseIntl-Light.woff2")
-    format("woff2");
-  font-weight: 300;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: SuisseIntl;
-  src: url("https://cdn.prod.website-files.com/69ad67532171d0f190636f13/69b50da0a282c157b8576a7f_SuisseIntl-Regular.woff2")
-    format("woff2");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: SuisseIntlCon;
-  src: url("https://cdn.prod.website-files.com/69ad67532171d0f190636f13/69b50de814157cf95597bac9_SuisseIntlCond-Bold-WebS.woff2")
-    format("woff2");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
 *,
 ::backdrop,
 :after,
