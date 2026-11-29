@@ -4359,7 +4359,7 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
     background-color: inherit;
     border: inherit;
     width: inherit;
-    height: inherit;
+    height: auto;
     margin-bottom: inherit;
     padding: inherit;
     font-size: inherit;
