@@ -4354,17 +4354,10 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
     }
 }
 .w-input, .w-select {
-    color: inherit;
-    vertical-align: inherit;
-    background-color: inherit;
-    border: inherit;
-    width: inherit;
+
     height: auto;
-    margin-bottom: inherit;
-    padding: inherit;
-    font-size: inherit;
-    line-height: inherit;
-    display: inherit;
+    margin-bottom: 0;
+
 }
 /* etykiety pol formularza (styl Webflow "All Form Labels" daje 500) */
 .contact-hero .input-label { font-weight: 400; }
