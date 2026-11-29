@@ -4354,13 +4354,17 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
     }
 }
 .w-input, .w-select {
-
     height: auto;
     margin-bottom: 0;
-
 }
-/* etykiety pol formularza (styl Webflow "All Form Labels" daje 500) */
-.contact-hero .input-label { font-weight: 400; }
+.w-checkbox {
+    margin-bottom: 0;
+    margin-left: -1rem;
+    padding-left: 0;
+    display: block;
+}
+/* etykiety pol formularza (styl Webflow "All Form Labels" daje 500) 
+.contact-hero .input-label { font-weight: 400; }*/
 
 /* ARCHIWUM REALIZACJI: masonry z pierwszym kaflem na 2 kolumny.
    Uklad dopina skrypt w embedzie na stronie (dodaje klase is-masonry i wysokosci);
