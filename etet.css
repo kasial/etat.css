@@ -3098,10 +3098,11 @@ textarea {
   --background: #fff;
 }
 .sh__gradient {
-  mask-image: linear-gradient(0deg, transparent 0, #000);
-  -webkit-mask-image: linear-gradient(0deg, transparent 0, #000);
+  mask-image: linear-gradient(0deg, transparent 0, var(--theme-background));
+  -webkit-mask-image: linear-gradient(0deg, transparent 0, var(--theme-background));
   opacity: 0.5;
   transition: all 0.3s ease-out;
+  background-color: var(--theme-background);
 }
 .is-light .sh__gradient {
   opacity: 0.6;
