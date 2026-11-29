@@ -3412,6 +3412,7 @@ textarea {
   top: 0;
   transform-origin: left top;
   transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+  font-weight: 500;
 }
 
 .input:focus + .input-label,
