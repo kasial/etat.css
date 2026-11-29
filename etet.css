@@ -4344,6 +4344,15 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 @media (min-width: 1440px) {
   .contact-hero .m\:max-w-58\.6 { max-width: 58.6rem; }
 }
+.contact-hero__content {
+    height: calc(var(--vh-c, 1svh)*100 - 100px)
+}
+
+@media (min-width: 650px) {
+    .contact-hero__content {
+        height:calc(var(--vh-c, 1svh)*100);
+    }
+}
 
 /* etykiety pol formularza (styl Webflow "All Form Labels" daje 500) */
 .contact-hero .input-label { font-weight: 400; }
