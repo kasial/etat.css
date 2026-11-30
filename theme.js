@@ -10,6 +10,10 @@
                                      mozna tez wpisac #hex. Stare data-bg-1 ... 4 tez dzialaja.
      klasy light / dark              tylko jako wyjatek: wymuszaja wyglad headera
 
+   Pole media (figure w SECTION.PANEL):
+     data-figure-color="blue"        kolor tla samego pola: nazwa zmiennej lub #hex;
+                                     "transparent" albo puste = brak koloru
+
    Tlo zmienia sie wg sekcji na srodku ekranu, header wg sekcji pod nim. */
 (() => {
   // kolory nazwane = zmienne z Webflow (--white, --blue ...); nowe dodajesz w panelu Variables
@@ -47,6 +51,12 @@
     }
     return null;
   }
+
+  /* ---------- kolor pola media (figure) ---------- */
+  document.querySelectorAll('[data-figure-color]').forEach((el) => {
+    const color = readColor(el.getAttribute('data-figure-color'));
+    if (color) el.style.backgroundColor = color.css;
+  });
 
   const items = [...document.querySelectorAll('.et, [data-background-color]:not(.site-background)')]
     .map((el) => {
