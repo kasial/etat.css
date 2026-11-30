@@ -4128,7 +4128,6 @@ p.text-light { opacity: 0.6; }
 /* duze ekrany, tylko w sekcjach tekst + media (nie mozaika, nie karty):
    media na prawej polowie, pelna wysokosc sekcji */
 @media (min-width: 1440px) {
-  .panel > .site-grid { padding-top: 0; }
   .panel > .site-grid > .col-span-6 > .media-fill {
     position: absolute;
     top: 0;
