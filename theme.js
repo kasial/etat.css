@@ -5,19 +5,15 @@
      data-header="light"             light = jasne tlo, czarny tekst; dark = ciemne tlo, bialy tekst
 
    Sekcje .et:
-     data-background-color="black"   (stare data-bg-1 ... data-bg-4 tez dzialaja)
+     data-background-color="blue"    nazwa zmiennej koloru z Webflow (Variables), np.
+                                     white, black, blue, green, red, orange, yellow;
+                                     mozna tez wpisac #hex. Stare data-bg-1 ... 4 tez dzialaja.
      klasy light / dark              tylko jako wyjatek: wymuszaja wyglad headera
 
    Tlo zmienia sie wg sekcji na srodku ekranu, header wg sekcji pod nim. */
 (() => {
-  // >>> TU USTAW KOLORY NAZWANE <<<
-  const COLORS = {
-    white: '#ffffff',
-    black: '#000000',
-    custom1: '#0c1a2f',
-    custom2: '#073327',
-  };
-  const OLD = { 1: 'black', 2: 'white', 3: 'custom1', 4: 'custom2' }; // data-bg-N bez wartosci
+  // kolory nazwane = zmienne z Webflow (--white, --blue ...); nowe dodajesz w panelu Variables
+  const OLD = { 1: 'black', 2: 'white', 3: 'blue', 4: 'green' }; // data-bg-N bez wartosci
   const BG_PROBE = 0.5; // 0 = gorna krawedz ekranu, 0.5 = srodek, 1 = dolna
 
   const root = document.documentElement;
@@ -31,7 +27,9 @@
   function readColor(value) {
     const raw = String(value || '').trim();
     if (!raw) return null;
-    const css = COLORS[raw.toLowerCase()] || raw;
+    const name = raw.replace(/^--/, '');
+    const variable = /^[A-Za-z0-9_-]+$/.test(name) ? getComputedStyle(root).getPropertyValue('--' + name.toLowerCase()).trim() : '';
+    const css = variable || raw;
     tester.style.color = '';
     tester.style.color = css;
     if (!tester.style.color) return null;
