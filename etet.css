@@ -4370,7 +4370,7 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 /* Slider -> do sprawdzenia co jest nie potrzebne */
 [data-gsap-slider-init] {
   --slider-status: on; /* Turn slider on/off */
-  --slider-spv: 3.75; /* Slides per view */ 
+  --slider-spv: 3.3; /* Slides per view */ 
   --slider-gap: 1.6rem; /* Slides Gap */
 }
 
