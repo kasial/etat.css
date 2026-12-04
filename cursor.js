@@ -1,12 +1,22 @@
 /* cursor.js - dymek przy kursorze.
 
-   Dymek: jeden div z klasa js-cursor na stronie.
+   Dymek: jesli na stronie jest div z klasa js-cursor, uzywany jest on;
+          jesli go nie ma, skrypt sam tworzy dymek z podstawowym wygladem (CLASSES).
    Element:  data-c="..."  to, co ma sie pokazac w dymku (tekst albo kod <svg>).
    Dymek pojawia sie tylko nad elementami z data-c i tylko przy myszce
    (na dotyku nie ma go wcale). Wymaga GSAP. */
 document.addEventListener('DOMContentLoaded', () => {
-  const bubble = document.querySelector('.js-cursor');
-  if (!bubble || !window.gsap) return;
+  /* >>> PODSTAWOWY WYGLAD DYMKA <<< (klasy z etet.css) */
+  const CLASSES = 'fixed -top-50 left-0 bg-black/50 backdrop-blur-md text-white text-center h-40 px-22 text-15 rounded-[.5rem] uppercase condensed flex items-center justify-center pointer-events-none z-10 js-cursor';
+
+  if (!window.gsap || !document.querySelector('[data-c], .js-cursor')) return;
+  let bubble = document.querySelector('.js-cursor');
+  if (!bubble) {
+    bubble = document.createElement('div');
+    bubble.className = CLASSES;
+    bubble.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bubble);
+  }
   if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     bubble.style.display = 'none';
     return;
@@ -32,7 +42,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function update(target) {
-    show(target && target.closest ? target.closest('[data-c]') : null);
+    const el = target && target.closest ? target.closest('[data-c]') : null;
+    show(el && el.getAttribute('data-c').trim() ? el : null); // pusty data-c = bez dymka
     moveX(x);
     moveY(y);
   }
