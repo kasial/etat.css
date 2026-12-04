@@ -8,6 +8,7 @@
    5. DYMEK KURSORA     data-c
    6. PRZESUWANIE       .js-slides: lapiesz i przesuwasz w poziomie
    7. PLYNNE PRZEWIJANIE  Lenis, tylko gdy strona laduje biblioteke lenis przed site.js
+   8. WOLNIEJSZE TLO     .media-hero-exp: pierwsze dziecko przewija sie wolniej
 
    Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
    W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
@@ -458,4 +459,38 @@ document.addEventListener('DOMContentLoaded', () => runPart('lenis', () => {
       header.classList.contains('is-menu') ? lenis.stop() : lenis.start();
     }).observe(header, { attributes: true, attributeFilter: ['class'] });
   }
+}));
+
+/* =================== 8. WOLNIEJSZE TLO (.media-hero-exp) =================== */
+// Pierwsze dziecko sekcji (tlo) przewija sie wolniej niz reszta. Rozmiary i uklad
+// zostaja bez zmian: na starcie tlo stoi tam, gdzie zwykle, przesuwa sie dopiero
+// przy przewijaniu. Przy "ogranicz ruch" w systemie nie dziala.
+document.addEventListener('DOMContentLoaded', () => runPart('wolniejsze tlo', () => {
+  const sections = document.querySelectorAll('.media-hero-exp');
+  if (!sections.length || !window.gsap || !window.ScrollTrigger) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  gsap.registerPlugin(ScrollTrigger);
+
+  /* >>> TU ZMIENIASZ SILE EFEKTU <<< */
+  const SLOWER = 0.25; // 0 = bez efektu, 0.25 = tlo jedzie o 1/4 wolniej, 0.5 = o polowe
+
+  sections.forEach((section) => {
+    const first = section.firstElementChild;
+    if (!first) return;
+    // div bez wlasnej wysokosci: ruszamy jego zawartosc (inaczej tlo by zniklo)
+    const background = first.offsetHeight ? first : first.firstElementChild;
+    if (!background) return;
+
+    gsap.fromTo(background, { y: 0 }, {
+      y: () => section.offsetHeight * SLOWER,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: section,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true,
+        invalidateOnRefresh: true,
+      },
+    });
+  });
 }));
