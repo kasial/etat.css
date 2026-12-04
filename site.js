@@ -430,13 +430,17 @@ document.addEventListener('DOMContentLoaded', () => runPart('przesuwanie', () =>
 function panelSlides(lenis, panels) {
   /* >>> TU ZMIENIASZ ZMIANE SLAJDU <<< */
   const DURATION = 1;      // czas przejscia w sekundach
-  const QUIET = 180;       // ms ciszy, po ktorych ruch na gladziku liczy sie jako nowy
+  const QUIET = 180;       // ms ciszy, po ktorych ruch na myszce/gladziku liczy sie jako nowy
+  const START = 4;         // ile ruchu (px) wystarczy, zeby zmienic slajd
   const SWIPE = 40;        // minimalny ruch palcem w px
 
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   let busy = false;
   let lastWheel = 0;
-  let lastSize = 0;
+  let lastDirection = 0;
+  let sum = 0;        // ruch zebrany od poczatku gestu
+  let floor = 0;      // poziom, do ktorego opadl ruch
+  let used = false;   // ten gest juz zmienil slajd
   let touch = null;
   let timer;
 
@@ -482,17 +486,34 @@ function panelSlides(lenis, panels) {
     return true;
   }
 
+  // Myszka dotykowa i gladzik wysylaja serie malych impulsow, ktora po puszczeniu jeszcze
+  // dlugo "plynie". Sumujemy poczatek ruchu i zmieniamy slajd raz na jeden ruch.
   window.addEventListener('wheel', (event) => {
     if (event.ctrlKey || blocked(event)) return;                  // ctrl = powiekszanie
-    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;  // ruch w poziomie
+    const x = Math.abs(event.deltaX);
+    const size = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 16 : 1);
+    if (x > Math.abs(event.deltaY) * 3) return;                   // wyraznie w poziomie
     event.preventDefault();
+    const direction = Math.sign(event.deltaY);
+    if (!direction) return;
+
     const now = performance.now();
-    const size = Math.abs(event.deltaY);
-    // gladzik po puszczeniu jeszcze dlugo "plynie": to nie jest nowy ruch
-    const fresh = now - lastWheel > QUIET || (size > lastSize * 2 && size > 30);
+    // nowy ruch: po chwili ciszy, w przeciwna strone, albo gdy "plyniecie" znow przyspiesza
+    const again = used && !busy && size > floor * 1.5 + 6;
+    if (now - lastWheel > QUIET || direction !== lastDirection || again) {
+      used = false;
+      sum = 0;
+    }
     lastWheel = now;
-    lastSize = size;
-    if (fresh && size > 2) go(Math.sign(event.deltaY));
+    lastDirection = direction;
+
+    // w trakcie przejscia pamietamy biezacy poziom, potem najnizszy poziom "plyniecia"
+    if (used) { floor = busy ? size : Math.min(floor, size); return; }
+    sum += size;
+    if (sum < START) return;
+    used = true;
+    floor = size;
+    go(direction); // w trakcie przejscia go() nic nie robi
   }, { passive: false });
 
   window.addEventListener('touchstart', (event) => {
