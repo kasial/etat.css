@@ -180,8 +180,8 @@ function initBasicGSAPSlider() {
     // Initialize Draggable
     root._sliderDraggable = Draggable.create(track, {
       type: "x",
-      // cursor: 'inherit',
-      // activeCursor: 'inherit',
+     cursor: 'inherit',
+      activeCursor: 'inherit',
       inertia: true,
       bounds: { minX, maxX },
       throwResistance: 2000,
