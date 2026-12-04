@@ -444,6 +444,24 @@ document.addEventListener('DOMContentLoaded', () => runPart('lenis', () => {
   const lenis = new window.Lenis({ lerp: LERP, anchors: true });
   window.lenis = lenis;
 
+  // PRZYCIAGANIE PANELI: tylko gdy strona laduje tez lenis-snap (przed site.js).
+  // Zastepuje stary scroll.js: jeden ruch = jeden panel.
+  window.addEventListener('load', () => runPart('przyciaganie paneli', () => {
+    const panels = [...document.querySelectorAll('.panel')].filter((p) => !p.classList.contains('sf'));
+    if (!window.Snap || panels.length < 2) return;
+
+    /* >>> TU ZMIENIASZ DOJAZD DO PANELU <<< */
+    const DURATION = 1;   // czas dojazdu w sekundach
+    const WAIT = 150;     // po ilu ms od ruchu zaczyna dojezdzac
+
+    const snap = new window.Snap(lenis, { type: 'lock', duration: DURATION, debounce: WAIT });
+    panels.forEach((panel) => {
+      // panel wyzszy niz ekran (np. mosaic): przystanek tez na jego koncu
+      const tall = panel.offsetHeight > window.innerHeight + 2;
+      snap.addElement(panel, { align: tall ? ['start', 'end'] : 'start' });
+    });
+  }));
+
   if (window.gsap && window.ScrollTrigger) {
     // jeden zegar z GSAP, zeby footer i parallax szly rowno z przewijaniem
     lenis.on('scroll', ScrollTrigger.update);
