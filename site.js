@@ -1,0 +1,386 @@
+/* site.js - skrypty wspolne dla wszystkich stron (jedna linia w stopce, przed </body>).
+   Wymaga GSAP i ScrollTrigger (ladowane przez Webflow).
+
+   1. TLO i HEADER      data-background-color, data-header
+   2. MENU              .sh-toggle i aside.menu
+   3. FOOTER            .sf: odslanianie przy przewijaniu
+   4. LOGO REEL         data-logo-reel
+   5. DYMEK KURSORA     data-c
+
+   Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
+   W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
+
+// blad w jednej czesci nie zatrzymuje pozostalych
+function runPart(name, part) {
+  try { part(); } catch (error) { console.error('site.js: ' + name, error); }
+}
+
+/* =================== 1. TLO i HEADER =================== */
+runPart('tlo i header', () => {
+  /* theme.js - kolor tla (site-background) i wyglad headera (.sh) w jednym miejscu.
+
+     SITE-BACKGROUND (stan startowy po zaladowaniu):
+       data-background-color="white"   kolor tla
+       data-header="light"             light = jasne tlo, czarny tekst; dark = ciemne tlo, bialy tekst
+
+     Sekcje .et:
+       data-background-color="blue"    nazwa zmiennej koloru z Webflow (Variables), np.
+                                       white, black, blue, green, red, orange, yellow;
+                                       mozna tez wpisac #hex. Stare data-bg-1 ... 4 tez dzialaja.
+       klasy light / dark              tylko jako wyjatek: wymuszaja wyglad headera
+
+     Pole media (figure w SECTION.PANEL):
+       data-figure-color="blue"        kolor tla samego pola: nazwa zmiennej lub #hex;
+                                       "transparent" albo puste = brak koloru
+
+     Tlo zmienia sie wg sekcji na srodku ekranu, header wg sekcji pod nim. */
+  (() => {
+    // kolory nazwane = zmienne z Webflow (--white, --blue ...); nowe dodajesz w panelu Variables
+    const OLD = { 1: 'black', 2: 'white', 3: 'blue', 4: 'green' }; // data-bg-N bez wartosci
+    const BG_PROBE = 0.5; // 0 = gorna krawedz ekranu, 0.5 = srodek, 1 = dolna
+
+    const root = document.documentElement;
+    const sh = document.querySelector('.sh');
+    const toggleBg = sh && sh.querySelector('.sh-toggle__bg');
+
+    // zamienia nazwe / #hex / rgb() na { css, theme }; zla wartosc = null
+    const tester = document.createElement('span');
+    tester.style.display = 'none';
+    document.body.appendChild(tester);
+    function readColor(value) {
+      const raw = String(value || '').trim();
+      if (!raw) return null;
+      const name = raw.replace(/^--/, '');
+      const variable = /^[A-Za-z0-9_-]+$/.test(name) ? getComputedStyle(root).getPropertyValue('--' + name.toLowerCase()).trim() : '';
+      const css = variable || raw;
+      tester.style.color = '';
+      tester.style.color = css;
+      if (!tester.style.color) return null;
+      const [r, g, b, a = 1] = (getComputedStyle(tester).color.match(/[\d.]+/g) || []).map(Number);
+      if (b === undefined || a === 0) return null;
+      const lightness = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      return { css, theme: lightness > 0.55 ? 'light' : 'dark' };
+    }
+
+    function sectionColor(el) {
+      const direct = readColor(el.getAttribute('data-background-color'));
+      if (direct) return direct;
+      for (let i = 1; i <= 4; i++) {
+        if (el.hasAttribute('data-bg-' + i)) return readColor(el.getAttribute('data-bg-' + i) || OLD[i]);
+      }
+      return null;
+    }
+
+    /* ---------- kolor pola media (figure) ---------- */
+    document.querySelectorAll('[data-figure-color]').forEach((el) => {
+      const color = readColor(el.getAttribute('data-figure-color'));
+      if (color) el.style.backgroundColor = color.css;
+    });
+
+    const items = [...document.querySelectorAll('.et, [data-background-color]:not(.site-background)')]
+      .map((el) => {
+        const color = sectionColor(el);
+        const forced = el.classList.contains('light') ? 'light' : el.classList.contains('dark') ? 'dark' : null;
+        return { el, color, header: forced || (color && color.theme) };
+      })
+      .filter((item) => item.color || item.header);
+
+    // ostatni pasujacy = najbardziej wewnetrzny element pod danym punktem
+    function at(y, list) {
+      for (let i = list.length - 1; i >= 0; i--) {
+        const el = list[i].el;
+        if (!el.offsetHeight) continue; // ukryte sekcje
+        const r = el.getBoundingClientRect();
+        if (r.top <= y && r.bottom > y) return list[i];
+      }
+      return null;
+    }
+
+    const bgItems = items.filter((item) => item.color);
+    const headerItems = items.filter((item) => item.header);
+
+    /* ---------- tlo ---------- */
+    let currentBg = null;
+    function setBackground(color) {
+      if (!color || color.css === currentBg) return;
+      currentBg = color.css;
+      root.style.setProperty('--theme-background', color.css);
+      root.classList.toggle('is-text-dark', color.theme === 'light');
+    }
+
+    /* ---------- header ---------- */
+    const THEMES = {
+      light: { sh: ['is-light', 'text-black'], bg: ['bg-black/10'] },
+      dark: { sh: ['is-dark', 'text-white'], bg: ['bg-white/15'] },
+    };
+    let headerTheme = null;
+    let menuOpen = !!sh && sh.classList.contains('is-menu');
+
+    function applyHeader(name) {
+      if (!sh) return;
+      Object.entries(THEMES).forEach(([key, theme]) => {
+        if (key === name) return;
+        sh.classList.remove(...theme.sh);
+        if (toggleBg) toggleBg.classList.remove(...theme.bg);
+      });
+      if (!name) return;
+      sh.classList.add(...THEMES[name].sh);
+      if (toggleBg) toggleBg.classList.add(...THEMES[name].bg);
+    }
+
+    function update() {
+      const bg = at(window.innerHeight * BG_PROBE, bgItems);
+      if (bg) setBackground(bg.color);
+      if (!sh) return;
+      const under = at(sh.offsetHeight / 2, headerItems);
+      if (under) headerTheme = under.header; // brak sekcji pod headerem: zostaje poprzedni
+      applyHeader(menuOpen ? 'dark' : headerTheme);
+    }
+
+    /* ---------- stan startowy z SITE-BACKGROUND ---------- */
+    const start = document.querySelector('.site-background');
+    if (start) {
+      const color = readColor(start.getAttribute('data-background-color'));
+      setBackground(color);
+      const header = String(start.getAttribute('data-header') || '').trim().toLowerCase();
+      headerTheme = THEMES[header] ? header : color && color.theme;
+    }
+
+    /* ---------- zwijanie headera przy przewijaniu ---------- */
+    let lastY = window.scrollY;
+    function updateCollapse() {
+      if (!sh) return;
+      const y = window.scrollY;
+      const delta = y - lastY;
+      if (Math.abs(delta) > 4) {
+        if (delta > 0 && y > 0) sh.classList.add('is-collapsed');
+        else if (delta < 0) sh.classList.remove('is-collapsed');
+        lastY = y;
+      }
+      if (y <= 0) sh.classList.remove('is-collapsed');
+    }
+
+    let ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        update();
+        updateCollapse();
+        ticking = false;
+      });
+    }
+
+    // otwarte menu: header zawsze 'dark'
+    if (sh) {
+      new MutationObserver(() => {
+        const open = sh.classList.contains('is-menu');
+        if (open === menuOpen) return;
+        menuOpen = open;
+        update();
+      }).observe(sh, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+  })();
+});
+
+/* =================== 2. MENU =================== */
+// .sh-toggle otwiera aside.menu, .sh dostaje .is-menu. Wyglad i tempo: CSS w etet.css.
+document.addEventListener('DOMContentLoaded', () => runPart('menu', () => {
+  const header = document.querySelector('.sh');
+  const toggle = document.querySelector('.sh-toggle');
+  const menu = document.querySelector('aside.menu');
+  if (!header || !toggle || !menu) return;
+
+  // opoznienia: pierwszy po .3s, kazdy nastepny o .1s pozniej
+  menu.querySelectorAll('.js-fade, .js-fade-up').forEach((el, i) => {
+    el.style.setProperty('--delay', (0.3 + i * 0.1) + 's');
+  });
+
+  function setMenu(open) {
+    menu.classList.toggle('is-open', open);
+    header.classList.toggle('is-menu', open);
+    document.documentElement.classList.toggle('overflow-hidden', open);
+    menu.setAttribute('aria-hidden', String(!open));
+    menu.setAttribute('aria-modal', String(open));
+    menu.inert = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Zamknij' : 'Otwórz menu');
+  }
+
+  toggle.addEventListener('click', (e) => {
+    e.preventDefault();
+    setMenu(!header.classList.contains('is-menu'));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && header.classList.contains('is-menu')) {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+
+  menu.addEventListener('click', (e) => {
+    if (e.target.closest('a')) setMenu(false);
+  });
+
+  setMenu(false);
+}));
+
+/* =================== 3. FOOTER =================== */
+// [data-scroll] = odslaniane clip-path, [data-opacity] = warstwa 1 -> 0,
+// rodzic footera dostaje padding-bottom rowny wysokosci footera.
+document.addEventListener('DOMContentLoaded', () => runPart('footer', () => {
+  const footer = document.querySelector('.sf');
+  const footerInner = footer ? footer.querySelector('[data-scroll]') : null;
+  const footerOverlay = footer ? footer.querySelector('[data-opacity]') : null;
+  if (!footer || !footerInner || !window.gsap || !window.ScrollTrigger) return;
+  gsap.registerPlugin(ScrollTrigger);
+
+  // element, po ktorym zaczynamy odslaniac footer
+  const revealTrigger = footer.previousElementSibling || document.querySelector('main');
+  if (!revealTrigger) return;
+
+  const getFooterHeight = () => footer.offsetHeight;
+
+  function updateFooterSpace() {
+    const parent = footer.parentElement;
+    if (parent) parent.style.paddingBottom = `${getFooterHeight()}px`;
+  }
+
+  function updateFooterReveal(progress) {
+    footerInner.style.clipPath = `inset(${100 - progress * 100}% 0 0 0)`;
+    if (footerOverlay) footerOverlay.style.opacity = 1 - progress;
+  }
+
+  updateFooterSpace();
+  updateFooterReveal(0);
+
+  ScrollTrigger.create({
+    trigger: revealTrigger,
+    start: 'bottom bottom',
+    end: () => `+=${getFooterHeight()}`,
+    scrub: true,
+    onUpdate: (self) => updateFooterReveal(self.progress),
+    onRefresh: () => {
+      updateFooterSpace();
+      updateFooterReveal(0);
+    },
+  });
+
+  window.addEventListener('resize', updateFooterSpace);
+}));
+
+/* =================== 4. LOGO REEL =================== */
+// data-logo-reel = co ile ms zmiana (prop SPEED), data-logo-color = kolor (FILL COLOR),
+// data-logo-scale = wielkosc (SCALE). CSS w etet.css.
+document.addEventListener('DOMContentLoaded', () => runPart('logo reel', () => {
+  document.querySelectorAll('[data-logo-reel]').forEach((reel) => {
+    // loga SVG maja fill: currentColor, wiec wystarczy ustawic color na kontenerze
+    const color = (reel.dataset.logoColor || '').trim();
+    if (color && color !== 'currentColor') reel.style.color = color;
+
+    // 1 = bez zmian, 1.4 = o 40% wieksze (przecinek tez dziala)
+    const scale = parseFloat(String(reel.dataset.logoScale || '').replace(',', '.'));
+    if (scale > 0) reel.style.setProperty('--logo-scale', scale);
+
+    const items = [...reel.children];
+    if (items.length < 2) { if (items[0]) items[0].classList.add('is-active'); return; }
+
+    const delay = Number(reel.dataset.logoReel) || 600;
+    // przejscie trwa 70% czasu miedzy zmianami
+    reel.style.setProperty('--reel-time', Math.round(delay * 0.7) + 'ms');
+    reel.style.setProperty('--reel-shift', '18px');
+
+    let index = 0;
+    let timer = null;
+    let visible = false;
+
+    items[0].classList.add('is-active');
+
+    function next() {
+      const current = items[index];
+      index = (index + 1) % items.length;
+      items.forEach((el) => el.classList.remove('is-leaving'));
+      current.classList.remove('is-active');
+      current.classList.add('is-leaving');
+      items[index].classList.add('is-active');
+    }
+
+    function play() { if (!timer && visible && !document.hidden) timer = setInterval(next, delay); }
+    function stop() { clearInterval(timer); timer = null; }
+
+    // dziala tylko, gdy sekcja jest na ekranie
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      visible ? play() : stop();
+    }, { threshold: 0.3 }).observe(reel);
+
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
+  });
+}));
+
+/* =================== 5. DYMEK KURSORA =================== */
+/* cursor.js - dymek przy kursorze.
+
+   Dymek: jesli na stronie jest div z klasa js-cursor, uzywany jest on;
+          jesli go nie ma, skrypt sam tworzy dymek z podstawowym wygladem (CLASSES).
+   Element:  data-c="..."  to, co ma sie pokazac w dymku (tekst albo kod <svg>).
+   Dymek pojawia sie tylko nad elementami z data-c i tylko przy myszce
+   (na dotyku nie ma go wcale). Wymaga GSAP. */
+document.addEventListener('DOMContentLoaded', () => {
+  /* >>> PODSTAWOWY WYGLAD DYMKA <<< (klasy z etet.css) */
+  const CLASSES = 'fixed -top-50 left-0 bg-black/50 backdrop-blur-md text-white text-center h-40 px-22 text-15 rounded-[.5rem] uppercase condensed flex items-center justify-center pointer-events-none z-10 js-cursor';
+
+  if (!window.gsap || !document.querySelector('[data-c], .js-cursor')) return;
+  // pomija dymek ze starego komponentu CURSOR (siedzi w [data-cursor])
+  let bubble = [...document.querySelectorAll('.js-cursor')].find((el) => !el.closest('[data-cursor]'));
+  if (!bubble) {
+    bubble = document.createElement('div');
+    bubble.className = CLASSES;
+    bubble.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bubble);
+  }
+  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    bubble.style.display = 'none';
+    return;
+  }
+
+  gsap.set(bubble, { xPercent: -50, autoAlpha: 0, scale: 0.8 });
+  const moveX = gsap.quickTo(bubble, 'x', { duration: 0.4, ease: 'power3.out' });
+  const moveY = gsap.quickTo(bubble, 'y', { duration: 0.4, ease: 'power3.out' });
+
+  let x = 0;
+  let y = 0;
+  let current = null; // element z data-c, nad ktorym jest myszka
+
+  function show(el) {
+    if (el === current) return;
+    if (el) {
+      // wchodzac nad element, dymek staje od razu przy kursorze (nie przylatuje z rogu)
+      if (!current) gsap.set(bubble, { x, y });
+      bubble.innerHTML = el.getAttribute('data-c').replace(/&quot;/g, '"');
+    }
+    current = el;
+    gsap.to(bubble, { autoAlpha: el ? 1 : 0, scale: el ? 1 : 0.8, duration: 0.3, ease: 'power3.out', overwrite: 'auto' });
+  }
+
+  function update(target) {
+    const el = target && target.closest ? target.closest('[data-c]') : null;
+    show(el && el.getAttribute('data-c').trim() ? el : null); // pusty data-c = bez dymka
+    moveX(x);
+    moveY(y);
+  }
+
+  window.addEventListener('pointermove', (event) => {
+    x = event.clientX;
+    y = event.clientY;
+    update(event.target);
+  }, { passive: true });
+
+  window.addEventListener('scroll', () => update(document.elementFromPoint(x, y)), { passive: true });
+  document.documentElement.addEventListener('mouseleave', () => show(null));
+});
