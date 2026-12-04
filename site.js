@@ -6,6 +6,7 @@
    3. FOOTER            .sf: odslanianie przy przewijaniu
    4. LOGO REEL         data-logo-reel
    5. DYMEK KURSORA     data-c
+   6. PRZESUWANIE       .js-slides: lapiesz i przesuwasz w poziomie
 
    Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
    W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
@@ -384,3 +385,41 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('scroll', () => update(document.elementFromPoint(x, y)), { passive: true });
   document.documentElement.addEventListener('mouseleave', () => show(null));
 });
+
+/* =================== 6. PRZESUWANIE .js-slides =================== */
+// Kazdy element .js-slides mozna zlapac myszka (albo palcem) i przesunac w poziomie.
+// Przesuwa sie tylko tyle, ile jego zawartosc wystaje poza szerokosc. Wymaga GSAP Draggable.
+document.addEventListener('DOMContentLoaded', () => runPart('przesuwanie', () => {
+  const tracks = [...document.querySelectorAll('.js-slides')];
+  if (!tracks.length || !window.gsap || !window.Draggable) return;
+  gsap.registerPlugin(...[window.Draggable, window.InertiaPlugin].filter(Boolean));
+
+  tracks.forEach((track) => {
+    // zeby przegladarka nie "wyciagala" obrazkow przy przeciaganiu
+    track.querySelectorAll('img').forEach((img) => { img.draggable = false; });
+
+    const overflow = () => Math.max(0, track.scrollWidth - track.clientWidth);
+
+    const drag = Draggable.create(track, {
+      type: 'x',
+      inertia: !!window.InertiaPlugin,   // po puszczeniu jeszcze chwile plynie
+      edgeResistance: 0.8,               // opor na koncach (1 = twarda sciana)
+      dragClickables: true,
+      cursor: 'grab',
+      activeCursor: 'grabbing',
+      bounds: { minX: -overflow(), maxX: 0 },
+    })[0];
+
+    // po zmianie szerokosci (okno, obrazki) przelicza zakres
+    function refresh() {
+      const min = -overflow();
+      drag.applyBounds({ minX: min, maxX: 0 });
+      const x = Number(gsap.getProperty(track, 'x'));
+      if (x < min) gsap.set(track, { x: min });
+      drag.update();
+    }
+
+    window.addEventListener('resize', refresh);
+    window.addEventListener('load', refresh);
+  });
+}));
