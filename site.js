@@ -426,6 +426,117 @@ document.addEventListener('DOMContentLoaded', () => runPart('przesuwanie', () =>
   });
 }));
 
+/* tryb slajdow dla czesci 7 */
+function panelSlides(lenis, panels) {
+  /* >>> TU ZMIENIASZ ZMIANE SLAJDU <<< */
+  const DURATION = 1;      // czas przejscia w sekundach
+  const QUIET = 180;       // ms ciszy, po ktorych ruch na gladziku liczy sie jako nowy
+  const SWIPE = 40;        // minimalny ruch palcem w px
+
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  let busy = false;
+  let lastWheel = 0;
+  let lastSize = 0;
+  let touch = null;
+  let timer;
+
+  // przystanki: poczatek kazdego panelu i sam dol strony (odslonieta stopka)
+  function stops() {
+    const view = window.innerHeight;
+    const list = [];
+    panels().forEach((panel) => {
+      const top = Math.round(panel.getBoundingClientRect().top + window.scrollY);
+      list.push(top);
+      // panel wyraznie wyzszy niz ekran (dlugi tekst na telefonie) przechodzi sie po ekranie.
+      // Mozaika ma zawsze jeden ekran (100vh), wiec jeden przystanek.
+      if (panel.classList.contains('mosaic') || panel.offsetHeight <= view * 1.2) return;
+      const end = top + panel.offsetHeight - view;
+      for (let y = top + view; y < end; y += view) list.push(Math.round(y));
+      list.push(Math.round(end));
+    });
+    list.push(Math.round(lenis.limit));
+    return list.map((y) => Math.min(y, Math.round(lenis.limit))).sort((a, b) => a - b);
+  }
+
+  function go(direction) {
+    if (busy) return;
+    const here = window.scrollY;
+    const list = stops();
+    const target = direction > 0
+      ? list.find((y) => y > here + 4)
+      : [...list].reverse().find((y) => y < here - 4);
+    if (target === undefined) return;
+    busy = true;
+    const done = () => { busy = false; clearTimeout(timer); };
+    timer = setTimeout(done, DURATION * 1000 + 300); // zabezpieczenie
+    lenis.scrollTo(target, { duration: DURATION, easing: ease, lock: true, force: true, onComplete: done });
+  }
+
+  // otwarte menu i pola formularza przewijaja sie po swojemu
+  const own = (event) => event.target.closest && event.target.closest('[data-lenis-prevent]');
+  const menuOpen = () => !!document.querySelector('.sh.is-menu');
+  function blocked(event) {
+    if (own(event)) return true;
+    if (!menuOpen()) return false;
+    event.preventDefault();
+    return true;
+  }
+
+  window.addEventListener('wheel', (event) => {
+    if (event.ctrlKey || blocked(event)) return;                  // ctrl = powiekszanie
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;  // ruch w poziomie
+    event.preventDefault();
+    const now = performance.now();
+    const size = Math.abs(event.deltaY);
+    // gladzik po puszczeniu jeszcze dlugo "plynie": to nie jest nowy ruch
+    const fresh = now - lastWheel > QUIET || (size > lastSize * 2 && size > 30);
+    lastWheel = now;
+    lastSize = size;
+    if (fresh && size > 2) go(Math.sign(event.deltaY));
+  }, { passive: false });
+
+  window.addEventListener('touchstart', (event) => {
+    touch = event.touches.length === 1
+      ? { x: event.touches[0].clientX, y: event.touches[0].clientY, used: false }
+      : null;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (event) => {
+    if (!touch || event.touches.length !== 1 || blocked(event)) return;
+    const dx = touch.x - event.touches[0].clientX;
+    const dy = touch.y - event.touches[0].clientY;
+    if (Math.abs(dx) > Math.abs(dy)) return;                      // przesuwanie w poziomie
+    event.preventDefault();
+    if (!touch.used && Math.abs(dy) > SWIPE) { touch.used = true; go(Math.sign(dy)); }
+  }, { passive: false });
+
+  window.addEventListener('keydown', (event) => {
+    if (menuOpen() || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.target.closest && event.target.closest('input, textarea, select, button, [contenteditable]')) return;
+    let direction = 0;
+    if (event.key === 'ArrowDown' || event.key === 'PageDown') direction = 1;
+    if (event.key === 'ArrowUp' || event.key === 'PageUp') direction = -1;
+    if (event.key === ' ') direction = event.shiftKey ? -1 : 1;
+    if (!direction) return;
+    event.preventDefault();
+    go(direction);
+  });
+
+  // po zmianie rozmiaru okna wraca do najblizszego slajdu
+  let resizeTimer;
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === width) return; // na telefonie sam pasek adresu to nie zmiana
+    width = window.innerWidth;
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      const here = window.scrollY;
+      const near = stops().reduce((a, b) => (Math.abs(b - here) < Math.abs(a - here) ? b : a));
+      lenis.scrollTo(near, { immediate: true, force: true });
+    }, 250);
+  });
+}
+
 /* =================== 7. PLYNNE PRZEWIJANIE (Lenis) =================== */
 // Wlacza sie tylko na stronach, ktore przed site.js laduja biblioteke:
 //   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
@@ -441,27 +552,18 @@ document.addEventListener('DOMContentLoaded', () => runPart('lenis', () => {
   // dlugi tekst w polu formularza przewija sie w polu, nie cala strona
   document.querySelectorAll('textarea').forEach((field) => field.setAttribute('data-lenis-prevent', ''));
 
-  const lenis = new window.Lenis({ lerp: LERP, anchors: true });
+  // TRYB SLAJDOW: tylko na stronach, ktore przed site.js maja <script>window.PANEL_SLIDES = true;</script>
+  // Jeden ruch (kolko, gladzik, palec, strzalka) = jeden .panel. Nie da sie stanac w polowie.
+  const panels = () => [...document.querySelectorAll('.panel')].filter((p) => !p.classList.contains('sf'));
+  const slideMode = !!window.PANEL_SLIDES && panels().length > 1;
+
+  const lenis = new window.Lenis({
+    lerp: LERP,
+    anchors: true,
+    virtualScroll: slideMode ? () => false : undefined, // w trybie slajdow gesty obslugujemy sami
+  });
   window.lenis = lenis;
-
-  // PRZYCIAGANIE PANELI: tylko gdy strona laduje tez lenis-snap (przed site.js).
-  // Zastepuje stary scroll.js: jeden ruch = jeden panel.
-  window.addEventListener('load', () => runPart('przyciaganie paneli', () => {
-    const panels = [...document.querySelectorAll('.panel')].filter((p) => !p.classList.contains('sf'));
-    if (!window.Snap || panels.length < 2) return;
-
-    /* >>> TU ZMIENIASZ DOJAZD DO PANELU <<< */
-    const DURATION = 1;   // czas dojazdu w sekundach
-    const WAIT = 150;     // po ilu ms od ruchu zaczyna dojezdzac
-
-    const snap = new window.Snap(lenis, { type: 'lock', duration: DURATION, debounce: WAIT });
-    panels.forEach((panel) => {
-      // panel wyraznie wyzszy niz ekran (np. dlugi tekst na telefonie): przystanek tez na koncu.
-      // Mozaika ma zawsze jeden ekran (100vh), wiec ma jeden przystanek, takze na telefonie.
-      const tall = !panel.classList.contains('mosaic') && panel.offsetHeight > window.innerHeight * 1.2;
-      snap.addElement(panel, { align: tall ? ['start', 'end'] : 'start' });
-    });
-  }));
+  if (slideMode) runPart('slajdy', () => panelSlides(lenis, panels));
 
   if (window.gsap && window.ScrollTrigger) {
     // jeden zegar z GSAP, zeby footer i parallax szly rowno z przewijaniem
