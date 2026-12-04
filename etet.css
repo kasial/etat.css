@@ -4368,6 +4368,18 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 }
 
 /* Slider -> do sprawdzenia co jest nie potrzebne */
+
+[data-gsap-slider-list] {
+  user-select: none;
+  will-change: transform;
+  touch-action: pan-y;
+  backface-visibility: hidden;
+}
+[data-gsap-slider-item] {
+  margin-right: var(--slider-gap);
+  width: calc(((100% - 1px) - (var(--slider-spv) - 1) * var(--slider-gap)) / var(--slider-spv));
+}
+
 [data-gsap-slider-init] {
   --slider-status: on; /* Turn slider on/off */
   --slider-spv: 3.3; /* Slides per view */ 
@@ -4404,27 +4416,7 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
   pointer-events: none;
 }
 
-/* Customization */
 
-.gsap-slider__control {
-  transition: opacity 0.3s ease;
-}
-
-.demo-card {
-  transition: all 0.3s ease;
-}
-
-[data-gsap-slider-item-status="not-active"] .demo-card {
-  background-color: #131313;
-}
-
-.demo-card__tag {
-  transition: all 0.3s ease;
-}
-
-[data-gsap-slider-item-status="not-active"] .demo-card__tag {
-  opacity: 0;
-}
 
 
 
