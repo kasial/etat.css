@@ -7,6 +7,7 @@
    4. LOGO REEL         data-logo-reel
    5. DYMEK KURSORA     data-c
    6. PRZESUWANIE       .js-slides: lapiesz i przesuwasz w poziomie
+   7. PLYNNE PRZEWIJANIE  Lenis, tylko gdy strona laduje biblioteke lenis przed site.js
 
    Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
    W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
@@ -422,4 +423,39 @@ document.addEventListener('DOMContentLoaded', () => runPart('przesuwanie', () =>
     window.addEventListener('resize', refresh);
     window.addEventListener('load', refresh);
   });
+}));
+
+/* =================== 7. PLYNNE PRZEWIJANIE (Lenis) =================== */
+// Wlacza sie tylko na stronach, ktore przed site.js laduja biblioteke:
+//   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js"></script>
+// Usuniecie tej linii wylacza efekt. Przy "ogranicz ruch" w systemie nie dziala.
+document.addEventListener('DOMContentLoaded', () => runPart('lenis', () => {
+  if (!window.Lenis || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  /* >>> TU ZMIENIASZ MIEKKOSC <<< */
+  const LERP = 0.1; // mniej = bardziej "plynie" (0.06), wiecej = szybciej reaguje (0.15)
+
+  const menu = document.querySelector('aside.menu');
+  if (menu) menu.setAttribute('data-lenis-prevent', ''); // menu przewija sie po swojemu
+
+  const lenis = new window.Lenis({ lerp: LERP, anchors: true });
+  window.lenis = lenis;
+
+  if (window.gsap && window.ScrollTrigger) {
+    // jeden zegar z GSAP, zeby footer i parallax szly rowno z przewijaniem
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((time) => lenis.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+  } else {
+    const raf = (time) => { lenis.raf(time); requestAnimationFrame(raf); };
+    requestAnimationFrame(raf);
+  }
+
+  // otwarte menu: strona pod spodem stoi
+  const header = document.querySelector('.sh');
+  if (header) {
+    new MutationObserver(() => {
+      header.classList.contains('is-menu') ? lenis.stop() : lenis.start();
+    }).observe(header, { attributes: true, attributeFilter: ['class'] });
+  }
 }));
