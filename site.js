@@ -456,8 +456,9 @@ document.addEventListener('DOMContentLoaded', () => runPart('lenis', () => {
 
     const snap = new window.Snap(lenis, { type: 'lock', duration: DURATION, debounce: WAIT });
     panels.forEach((panel) => {
-      // panel wyzszy niz ekran (np. mosaic): przystanek tez na jego koncu
-      const tall = panel.offsetHeight > window.innerHeight + 2;
+      // panel wyraznie wyzszy niz ekran (np. dlugi tekst na telefonie): przystanek tez na koncu.
+      // Mozaika ma zawsze jeden ekran (100vh), wiec ma jeden przystanek, takze na telefonie.
+      const tall = !panel.classList.contains('mosaic') && panel.offsetHeight > window.innerHeight * 1.2;
       snap.addElement(panel, { align: tall ? ['start', 'end'] : 'start' });
     });
   }));
