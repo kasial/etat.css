@@ -1,0 +1,155 @@
+<!-- INTRO (GSAP): bialy ekran -> maska serca odslania film -> mgla -> druk napisu -> napis znika, razem pojawiaja sie logo, menu i "tworzymy zdrowie" -->
+<style>
+  :root { --intro-color: #ffffff; }  /* kolor zaslony intro (bylo: bialy #fff) */
+  html.intro-on, html.intro-on body { overflow: hidden; }
+  html.intro-on body::before { content: ""; position: fixed; inset: 0; background: var(--intro-color); z-index: 900; }
+  html.intro-ready body::before { display: none; }
+  html.intro-on .sh .sh-logo-mark-wrap, html.intro-on .sh .sh-logo__text { opacity: 0; }
+  html.intro-on .sh .sh-toggle { opacity: 0; }
+  html.intro-on .media-hero h1, html.intro-on .media-hero p, html.intro-on .media-hero button { visibility: hidden; }
+  .intro { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
+  .intro > * { position: absolute; }
+  .intro__title { margin: 0; white-space: nowrap; color: var(--white, #fff); font-weight: 500}
+  .intro__char { opacity: 0; }
+</style>
+<script>
+(() => {
+  /* >>> TU ZMIENIASZ TEMPO I ROZMIAR <<< */
+  const HEART_REM = 30;      // wysokosc serca na srodku
+  // sekwencja:  --|--|-|-|--|-   (jedna kreska = UNIT sekund)
+  //             1 |. |2|3|. |4
+  const UNIT = 0.75;          // dlugosc jednej kreski (s) - zmienia tempo calosci
+  const HEART_IN = 2 * UNIT;  // 1. serce pojawia sie
+  const WAIT_1 = 1.5 * UNIT;  // .  pauza
+  const OPEN = 1 * UNIT;      // 2. mgla
+  const TYPE = 1.5 * UNIT;    // 3. druk napisu
+  const WAIT_2 = 2 * UNIT;    // .  pauza
+  const SHOW = 1 * UNIT;      // 4. napis znika, pojawiaja sie logo + menu + tekst
+  const HEART_POP = 2.3;     // ile serce "przeskakuje" przy wejsciu (bylo 1.3; wiecej = mocniej)
+  const OPEN_SCALE = 4.5;    // ile razy przy tym urosnie
+  const FOG = 140;           // miekkosc mgly (px); wiecej = mniej widoczny kontur
+
+  const HEART = 'M21,31.5S0,20.65,0,10.5C0,4.07,4.7,0,10.5,0s10.5,4.7,10.5,10.5v21ZM24.5,0v21c5.8,0,10.5-4.7,10.5-10.5S30.3,0,24.5,0';
+  const root = document.documentElement;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.classList.add('intro-on');
+
+  let layer = null;
+  let finished = false;
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    if (layer) layer.remove();
+    root.classList.remove('intro-on', 'intro-ready');
+    // napis ze srodka zostal juz w headerze
+    const title = document.querySelector('.media-hero h1');
+    if (layer && title) title.style.visibility = 'hidden';
+    document.querySelectorAll('.sh .sh-toggle, .sh .sh-logo-mark-wrap, .sh .sh-logo__text')
+      .forEach((el) => { el.style.opacity = ''; });
+    document.querySelectorAll('.media-hero p')
+      .forEach((el) => { el.style.opacity = ''; el.style.visibility = ''; });
+  }
+  const failsafe = setTimeout(finish, 15000);
+
+  // dzieli tekst na litery, zeby "drukowal sie" bez przeskakiwania
+  function split(el) {
+    const text = el.textContent;
+    el.textContent = '';
+    return [...text].map((c) => {
+      const span = document.createElement('span');
+      span.className = 'intro__char';
+      span.textContent = c;
+      el.appendChild(span);
+      return span;
+    });
+  }
+
+  function svg(tag, attrs) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([key, value]) => el.setAttribute(key, value));
+    return el;
+  }
+
+  function start() {
+    const hero = document.querySelector('.media-hero');
+    const heroTitle = hero && hero.querySelector('h1');
+    const heroText = hero && hero.querySelector('.pb-40 > p'); // "tworzymy zdrowie"
+    const mark = document.querySelector('.sh .sh-logo-mark-wrap');
+    const logoText = document.querySelector('.sh .sh-logo__text');
+    const toggle = document.querySelector('.sh .sh-toggle');
+    if (!window.gsap || !heroTitle || !mark || !logoText || window.scrollY > 10) return finish();
+
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const rem = parseFloat(getComputedStyle(root).fontSize);
+    const scale = Math.min((HEART_REM * rem) / 31.5, (W * 0.8) / 35); // px na jednostke serca
+    layer = document.createElement('div');
+    layer.className = 'intro';
+    layer.setAttribute('aria-hidden', 'true');
+
+    // bialy ekran z dziura w ksztalcie serca (przez dziure widac film);
+    // rozmycie jest tylko na konturze serca (filtr w masce)
+    const cover = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H });
+    const mask = svg('mask', { id: 'intro-mask', maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: W, height: H });
+    const filter = svg('filter', { id: 'intro-fog', filterUnits: 'userSpaceOnUse', x: -W / 2, y: -H / 2, width: W * 2, height: H * 2 });
+    const blur = svg('feGaussianBlur', { stdDeviation: 0 });
+    filter.append(blur);
+    const hole = svg('path', { d: HEART, fill: '#000', 'fill-opacity': 0 });
+    const soft = svg('g', { filter: 'url(#intro-fog)' });
+    soft.append(hole);
+    mask.append(svg('rect', { width: W, height: H, fill: '#fff' }), soft);
+    cover.append(filter, mask, svg('rect', { width: W, height: H, mask: 'url(#intro-mask)', style: 'fill: var(--intro-color)' }));
+    const fog = Math.min(FOG, Math.min(W, H) * 0.2);
+
+    const title = document.createElement('div');
+    title.className = 'intro__title h3';
+    title.textContent = heroTitle.textContent.trim();
+
+    layer.append(cover, title);
+    document.body.appendChild(layer);
+    const titleChars = split(title);
+    title.style.left = `${(W - title.offsetWidth) / 2}px`;
+    title.style.top = `${(H - title.offsetHeight) / 2}px`;
+
+    root.classList.add('intro-ready'); // nasza warstwa juz zaslania strone
+
+    const state = { s: 0 };
+    const drawHole = () => hole.setAttribute('transform',
+      `translate(${W / 2} ${H / 2}) scale(${state.s}) translate(-17.5 -15.75)`);
+    drawHole();
+
+    const tl = gsap.timeline({ onComplete: () => { clearTimeout(failsafe); finish(); } });
+
+    // 1. serce: od skali 0 i opacity 0; wieksze i z powrotem (dwa tony)
+    tl.to(state, { s: scale, duration: HEART_IN, ease: `back.out(${HEART_POP})`, onUpdate: drawHole }, 0)
+      .to(hole, { attr: { 'fill-opacity': 1 }, duration: HEART_IN * 0.6 }, 0);
+
+    // 2. mgla
+    const openAt = HEART_IN + WAIT_1;
+    // kontur najpierw miekknie, potem biel rozplywa sie i odslania caly film
+    tl.to(blur, { attr: { stdDeviation: fog }, duration: OPEN * 0.8, ease: 'power2.out' }, openAt)
+      .to(state, { s: scale * OPEN_SCALE, duration: OPEN, ease: 'power3.in', onUpdate: drawHole }, openAt)
+      .to(cover, { opacity: 0, duration: OPEN * 0.85, ease: 'sine.inOut' }, openAt + OPEN * 0.15);
+
+    // 3. drukuje sie sam napis
+    const typeAt = openAt + OPEN;
+    tl.to(titleChars, { opacity: 1, duration: 0.01, stagger: TYPE / titleChars.length }, typeAt);
+
+    // 4. napis znika, a razem pojawiaja sie logo, menu i "tworzymy zdrowie"
+    const fadeAt = typeAt + TYPE + WAIT_2;
+    const showAt = fadeAt + SHOW * 0.4;
+    tl.to(title, { opacity: 0, duration: SHOW * 0.5 }, fadeAt)
+      .fromTo([mark, logoText, toggle].filter(Boolean), { opacity: 0 }, { opacity: 1, duration: SHOW * 0.6 }, showAt);
+    const bottom = [heroText, hero.querySelector('button')].filter(Boolean);
+    if (bottom.length) tl.fromTo(bottom, { autoAlpha: 0 }, { autoAlpha: 1, duration: SHOW * 0.6 }, showAt);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const fonts = document.fonts ? document.fonts.ready : Promise.resolve();
+    Promise.race([fonts, new Promise((ok) => setTimeout(ok, 1500))]).then(() => {
+      try { start(); } catch (error) { console.error(error); finish(); }
+    });
+  });
+})();
+</script>
