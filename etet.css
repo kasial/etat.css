@@ -4370,10 +4370,10 @@ html.wf-design-mode .logo-reel > :first-child { opacity: 1; }
 /* Slider -> do sprawdzenia co jest nie potrzebne */
 .backface-visibility-hidden {backface-visibility: hidden;}
 
-[data-gsap-slider-item] {
+/* [data-gsap-slider-item] {
   margin-right: var(--slider-gap);
   width: calc(((100% - 1px) - (var(--slider-spv) - 1) * var(--slider-gap)) / var(--slider-spv));
-}
+}*/
 
 [data-gsap-slider-init] {
   --slider-status: on; /* Turn slider on/off */
