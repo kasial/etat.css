@@ -438,6 +438,8 @@ document.addEventListener('DOMContentLoaded', () => runPart('lenis', () => {
 
   const menu = document.querySelector('aside.menu');
   if (menu) menu.setAttribute('data-lenis-prevent', ''); // menu przewija sie po swojemu
+  // dlugi tekst w polu formularza przewija sie w polu, nie cala strona
+  document.querySelectorAll('textarea').forEach((field) => field.setAttribute('data-lenis-prevent', ''));
 
   const lenis = new window.Lenis({ lerp: LERP, anchors: true });
   window.lenis = lenis;
