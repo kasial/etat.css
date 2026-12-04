@@ -3630,14 +3630,6 @@ textarea {
   --background: var(--theme-background);
 }
 
-/* tlo z parallaxa: zapas u gory i dolu, zeby nie bylo pustych paskow */
-.media-hero-exp [data-parallax="target"] {
-  top: -10%;
-  right: 0;
-  bottom: -10%;
-  left: 0;
-}
-
 .media-hero-exp__content:after {
   background: linear-gradient(to bottom, transparent 0, var(--background) 50%);
   bottom: 0;
