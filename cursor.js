@@ -10,7 +10,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const CLASSES = 'fixed -top-50 left-0 bg-black/50 backdrop-blur-md text-white text-center h-40 px-22 text-15 rounded-[.5rem] uppercase condensed flex items-center justify-center pointer-events-none z-10 js-cursor';
 
   if (!window.gsap || !document.querySelector('[data-c], .js-cursor')) return;
-  let bubble = document.querySelector('.js-cursor');
+  // pomija dymek ze starego komponentu CURSOR (siedzi w [data-cursor])
+  let bubble = [...document.querySelectorAll('.js-cursor')].find((el) => !el.closest('[data-cursor]'));
   if (!bubble) {
     bubble = document.createElement('div');
     bubble.className = CLASSES;
