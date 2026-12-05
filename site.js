@@ -651,7 +651,8 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
   /* >>> TU ZMIENIASZ PRZENIKANIE <<< */
   const FADE = 0.6;      // czas przenikania w sekundach
   const CHANGE_AT = 0;   // gdzie jest srodek poprzedniego tekstu: 0 = gorna krawedz, 0.25 = 1/4 ekranu
-  const TEXT_IN = 0.35;  // na jakiej drodze od dolnej krawedzi tekst nabiera pelnej widocznosci (czesc ekranu)
+  const TEXT_IN = 0.5;   // droga od dolnej krawedzi do pelnej widocznosci (0.5 = pelne na srodku)
+  const DELAY = 0.1;     // opoznienie 3. dziecka wobec 2. (czesc ekranu)
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -667,10 +668,14 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
     function update() {
       waiting = false;
       if (!calm) {
+        const vh = window.innerHeight;
         texts.forEach((text, i) => {
-          if (!i) return; // pierwszy tekst zawsze widoczny
-          const shown = (window.innerHeight - text.getBoundingClientRect().top) / (window.innerHeight * TEXT_IN);
-          text.style.opacity = Math.min(1, Math.max(0, shown));
+          if (!i || !text.firstElementChild) return; // pierwszy tekst zawsze widoczny
+          const passed = vh - text.getBoundingClientRect().top; // ile tekst wjechal na ekran
+          [...text.firstElementChild.children].slice(1).forEach((child, n) => {
+            const shown = (passed - vh * DELAY * n) / (vh * TEXT_IN);
+            child.style.opacity = Math.min(1, Math.max(0, shown));
+          });
         });
       }
       const line = window.innerHeight * CHANGE_AT;
