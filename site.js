@@ -795,6 +795,7 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
   /* >>> TU ZMIENIASZ PRZENIKANIE <<< */
   const FADE = 0.6;      // czas przenikania w sekundach
   const CHANGE_AT = 0.5; // gdzie jest srodek NOWEJ karty: 1 = dolna krawedz, 0.5 = srodek, 0 = gora
+  const REVEAL = 0.25;   // na jakim odcinku (czesc ekranu) opis nabiera pelnej widocznosci
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -825,8 +826,23 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
       pauseTimer = setTimeout(stopHidden, inView ? FADE * 1000 : 0);
     }
 
+    // slot DESCRIPTION (klasa contents, wiec opacity dostaja jego dzieci) jest niewidoczny,
+    // dopoki karta nie przejedzie nad niego
+    function revealDescriptions() {
+      if (calm) return;
+      const range = window.innerHeight * REVEAL;
+      layers.forEach((layer, i) => {
+        const items = [...(layer.querySelector('.js-texts > .contents')?.children || [])];
+        if (!items.length || !cards[i]) return;
+        const above = items[0].getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom;
+        const shown = Math.min(1, Math.max(0, above / range));
+        items.forEach((item) => { item.style.opacity = shown; });
+      });
+    }
+
     function update() {
       waiting = false;
+      revealDescriptions();
       const line = window.innerHeight * CHANGE_AT;
       let next = 0;
       cards.forEach((card, i) => {
