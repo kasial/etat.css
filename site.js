@@ -747,7 +747,15 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
 /* =================== 10. ROZWIJANE WIERSZE =================== */
 // Klikniecie w przycisk z .icon-toggle-v2: li dostaje klase is-active (ikonka zmienia
 // wyglad w stylach), a div pod przyciskiem style="height:auto". Drugie klikniecie zwija.
+// Wysokosc zmienia sie plynnie (GSAP); przy "ogranicz ruch" od razu.
 runPart('rozwijane wiersze', () => {
+  /* >>> TU ZMIENIASZ ANIMACJE ROZWIJANIA <<< */
+  const DURATION = 0.5;           // czas w sekundach
+  const EASE = 'power2.inOut';
+
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const refresh = () => window.ScrollTrigger && window.ScrollTrigger.refresh(); // strona zmienila wysokosc
+
   document.addEventListener('click', (event) => {
     const button = event.target.closest('li > button');
     if (!button || !button.querySelector('.icon-toggle-v2')) return;
@@ -755,8 +763,22 @@ runPart('rozwijane wiersze', () => {
     if (!content) return;
 
     const open = button.parentElement.classList.toggle('is-active');
-    content.style.height = open ? 'auto' : '';
     button.setAttribute('aria-expanded', String(open));
-    if (window.ScrollTrigger) window.ScrollTrigger.refresh(); // strona zmienila wysokosc
+
+    if (!window.gsap || calm) {
+      content.style.height = open ? 'auto' : '';
+      refresh();
+      return;
+    }
+    gsap.to(content, {
+      height: open ? 'auto' : 0,
+      duration: DURATION,
+      ease: EASE,
+      overwrite: true,
+      onComplete: () => {
+        if (!open) content.style.height = '';
+        refresh();
+      },
+    });
   });
 });
