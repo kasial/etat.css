@@ -3722,7 +3722,7 @@ textarea {
   height: var(--height);
 }
 
-.gallery-vertical__medias.--fullscreen[data-v-3e6aba8d] {
+.gallery-vertical__medias.--fullscreen {
   mask-image: linear-gradient(270deg, transparent 0, #000 50%, #000);
   -webkit-mask-image: linear-gradient(270deg, transparent 0, #000 50%, #000);
 }
