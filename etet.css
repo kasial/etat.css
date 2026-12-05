@@ -3097,7 +3097,7 @@ textarea {
 .is-light .sh__gradient {
   opacity: 0.6;
 }
-.is-collapsed .sh__gradient {
+.is-collapsed .sh__gradient, .is-menu .sh__gradient {
   opacity: 0;
 }
 .sh-toggle {
