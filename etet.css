@@ -3877,9 +3877,9 @@ textarea {
   --highlight: var(--theme-text);
 }
 
-/* jeden artykul pod drugim: zostaje dolna linia poprzedniego, gorna nastepnego znika */
-.article-list-item + .article-list-item > a > hr:first-of-type,
-.w-dyn-item + .w-dyn-item > .article-list-item > a > hr:first-of-type {
+/* jeden artykul pod drugim: kazdy ma gorna linie, dolna widac tylko w ostatnim */
+.article-list-item:has(+ .article-list-item) > a > hr:last-of-type,
+.w-dyn-item:has(+ .w-dyn-item) > .article-list-item > a > hr:last-of-type {
   display: none;
 }
 
