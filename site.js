@@ -11,6 +11,7 @@
    8. WOLNIEJSZE TLO     .media-hero-exp: pierwsze dziecko przewija sie wolniej
    9. GALERIA PIONOWA   .gallery-vertical: filmy przenikaja sie razem z tekstami
    10. ROZWIJANE WIERSZE li z przyciskiem (.icon-toggle-v2) i trescia .h-0 pod nim
+   11. DUZA LISTA       .case-list: przewijaja sie karty, media pod nimi sie przenikaja
 
    Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
    W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
@@ -782,3 +783,94 @@ runPart('rozwijane wiersze', () => {
     });
   });
 });
+
+/* =================== 11. DUZA LISTA (.case-list) =================== */
+// Pierwszy slot (przyklejony) to komponenty z a.case-list__media, jeden na drugim.
+// Drugi slot (ostatnie dziecko .case-list) to karty, ktore sie przewijaja.
+// Gdy poprzednia karta dojdzie do gornej krawedzi, przenika kolejne medium (caly komponent).
+document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => {
+  const lists = document.querySelectorAll('.case-list');
+  if (!lists.length) return;
+
+  /* >>> TU ZMIENIASZ PRZENIKANIE <<< */
+  const FADE = 0.6;      // czas przenikania w sekundach
+  const CHANGE_AT = 0;   // gdzie jest srodek poprzedniej karty: 0 = gorna krawedz, 0.5 = srodek ekranu
+
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  lists.forEach((list) => {
+    const layers = [...list.querySelectorAll('a.case-list__media')].map((link) => link.parentElement);
+    const cards = [...list.lastElementChild.children];
+    if (layers.length < 2 || cards.length < 2) return;
+
+    let active = -1;
+    let waiting = false;
+    let inView = false;
+    let pauseTimer = 0;
+
+    const players = (layer) => [...layer.querySelectorAll('mux-player, video')];
+    const mayPlay = (i) => inView && i === active;
+
+    function stopHidden() {
+      layers.forEach((layer, i) => {
+        if (!mayPlay(i)) players(layer).forEach((player) => player.pause?.());
+      });
+    }
+
+    function syncPlayback() {
+      layers.forEach((layer, i) => {
+        if (mayPlay(i)) players(layer).forEach((player) => player.play?.()?.catch(() => {}));
+      });
+      clearTimeout(pauseTimer);
+      pauseTimer = setTimeout(stopHidden, inView ? FADE * 1000 : 0);
+    }
+
+    function update() {
+      waiting = false;
+      const line = window.innerHeight * CHANGE_AT;
+      let next = 0;
+      cards.forEach((card, i) => {
+        if (!i) return;
+        const previous = cards[i - 1].getBoundingClientRect();
+        if (previous.top + previous.height / 2 <= line) next = i;
+      });
+      next = Math.min(next, layers.length - 1);
+      if (next === active) return;
+      active = next;
+      // warstwy pod aktywna zostaja widoczne (nie przeswituje tlo), te nad nia sa
+      // ukryte takze dla myszki, wiec klika sie zawsze to, co widac
+      layers.forEach((layer, i) => {
+        layer.style.opacity = i <= active ? '1' : '0';
+        layer.style.visibility = i <= active ? 'visible' : 'hidden';
+      });
+      syncPlayback();
+    }
+
+    function request() {
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(update);
+    }
+
+    layers.forEach((layer, i) => {
+      layer.style.isolation = 'isolate';
+      layer.addEventListener('playing', (event) => {
+        if (!mayPlay(i)) event.target.pause?.();
+      }, true);
+    });
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPlayback();
+    }).observe(list);
+
+    update(); // stan poczatkowy bez animacji
+    if (!calm) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        layers.forEach((layer) => { layer.style.transition = `opacity ${FADE}s ease, visibility ${FADE}s`; });
+      }));
+    }
+
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+  });
+}));
