@@ -664,6 +664,26 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
 
     let active = -1;
     let waiting = false;
+    let inView = false;
+    let pauseTimer = 0;
+
+    const players = (layer) => [...layer.querySelectorAll('mux-player, video')];
+    const mayPlay = (i) => inView && i === active;
+
+    function stopHidden() {
+      videos.forEach((layer, i) => {
+        if (!mayPlay(i)) players(layer).forEach((player) => player.pause?.());
+      });
+    }
+
+    function syncPlayback() {
+      videos.forEach((layer, i) => {
+        if (mayPlay(i)) players(layer).forEach((player) => player.play?.()?.catch(() => {}));
+      });
+      // poprzedni film gra jeszcze przez czas przenikania, potem staje
+      clearTimeout(pauseTimer);
+      pauseTimer = setTimeout(stopHidden, inView ? FADE * 1000 : 0);
+    }
 
     function update() {
       waiting = false;
@@ -690,6 +710,7 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
       active = next;
       // filmy pod aktywnym zostaja widoczne, wiec przy zmianie nie przeswituje tlo
       videos.forEach((video, i) => { video.style.opacity = i <= active ? '1' : '0'; });
+      syncPlayback();
     }
 
     function request() {
@@ -699,6 +720,17 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
     }
 
     videos.forEach((video) => { video.style.isolation = 'isolate'; });
+    // autoplay lub inny skrypt nie moze uruchomic niewidocznej warstwy
+    videos.forEach((layer, i) => {
+      layer.addEventListener('playing', (event) => {
+        if (!mayPlay(i)) event.target.pause?.();
+      }, true);
+    });
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncPlayback();
+    }).observe(gallery);
+
     update(); // stan poczatkowy bez animacji
     if (!calm) {
       requestAnimationFrame(() => requestAnimationFrame(() => {
