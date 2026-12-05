@@ -650,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
 
   /* >>> TU ZMIENIASZ PRZENIKANIE <<< */
   const FADE = 0.6;      // czas przenikania w sekundach
-  const CHANGE_AT = 0.6; // gorna krawedz tekstu: 0.5 = srodek ekranu, wiecej = wczesniej
+  const CHANGE_AT = 0;   // gdzie jest srodek poprzedniego tekstu: 0 = gorna krawedz, 0.25 = 1/4 ekranu
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -668,7 +668,9 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
       const line = window.innerHeight * CHANGE_AT;
       let next = 0;
       texts.forEach((text, i) => {
-        if (text.getBoundingClientRect().top <= line) next = i;
+        if (!i) return;
+        const previous = texts[i - 1].getBoundingClientRect();
+        if (previous.top + previous.height / 2 <= line) next = i;
       });
       next = Math.min(next, videos.length - 1);
       if (next === active) return;
