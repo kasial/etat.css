@@ -787,14 +787,14 @@ runPart('rozwijane wiersze', () => {
 /* =================== 11. DUZA LISTA (.case-list) =================== */
 // Pierwszy slot (przyklejony) to komponenty z a.case-list__media, jeden na drugim.
 // Drugi slot (ostatnie dziecko .case-list) to karty, ktore sie przewijaja.
-// Gdy poprzednia karta dojdzie do gornej krawedzi, przenika kolejne medium (caly komponent).
+// Gdy kolejna karta dojdzie do srodka ekranu, przenika jej medium (caly komponent).
 document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => {
   const lists = document.querySelectorAll('.case-list');
   if (!lists.length) return;
 
   /* >>> TU ZMIENIASZ PRZENIKANIE <<< */
   const FADE = 0.6;      // czas przenikania w sekundach
-  const CHANGE_AT = 0;   // gdzie jest srodek poprzedniej karty: 0 = gorna krawedz, 0.5 = srodek ekranu
+  const CHANGE_AT = 0.5; // gdzie jest srodek NOWEJ karty: 1 = dolna krawedz, 0.5 = srodek, 0 = gora
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -831,8 +831,8 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
       let next = 0;
       cards.forEach((card, i) => {
         if (!i) return;
-        const previous = cards[i - 1].getBoundingClientRect();
-        if (previous.top + previous.height / 2 <= line) next = i;
+        const box = card.getBoundingClientRect();
+        if (box.top + box.height / 2 <= line) next = i;
       });
       next = Math.min(next, layers.length - 1);
       if (next === active) return;
