@@ -651,6 +651,7 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
   /* >>> TU ZMIENIASZ PRZENIKANIE <<< */
   const FADE = 0.6;      // czas przenikania w sekundach
   const CHANGE_AT = 0;   // gdzie jest srodek poprzedniego tekstu: 0 = gorna krawedz, 0.25 = 1/4 ekranu
+  const TEXT_IN = 0.35;  // na jakiej drodze od dolnej krawedzi tekst nabiera pelnej widocznosci (czesc ekranu)
 
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -665,6 +666,13 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
 
     function update() {
       waiting = false;
+      if (!calm) {
+        texts.forEach((text, i) => {
+          if (!i) return; // pierwszy tekst zawsze widoczny
+          const shown = (window.innerHeight - text.getBoundingClientRect().top) / (window.innerHeight * TEXT_IN);
+          text.style.opacity = Math.min(1, Math.max(0, shown));
+        });
+      }
       const line = window.innerHeight * CHANGE_AT;
       let next = 0;
       texts.forEach((text, i) => {
