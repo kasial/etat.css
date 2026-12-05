@@ -12,6 +12,7 @@
    9. GALERIA PIONOWA   .gallery-vertical: filmy przenikaja sie razem z tekstami
    10. ROZWIJANE WIERSZE li z przyciskiem (.icon-toggle-v2) i trescia .h-0 pod nim
    11. DUZA LISTA       .case-list: przewijaja sie karty, media pod nimi sie przenikaja
+   12. MALA LISTA       .list-dd: klikniecie w .list-dd__toggle otwiera wiersz (is-open)
 
    Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
    W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
@@ -894,3 +895,23 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
     window.addEventListener('resize', request);
   });
 }));
+
+/* =================== 12. MALA LISTA (.list-dd) =================== */
+// Klikniecie w .list-dd__toggle dodaje li klase is-open (trojkat sie obraca, opis sie
+// rozwija - wszystko robia style), drugie klikniecie zamyka. Wiersze niezalezne.
+runPart('mala lista', () => {
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('.list-dd__toggle');
+    const row = button && button.closest('li');
+    if (!row) return;
+    const open = row.classList.toggle('is-open');
+    button.setAttribute('aria-expanded', String(open));
+  });
+
+  // po zakonczeniu rozwijania strona ma inna wysokosc
+  document.addEventListener('transitionend', (event) => {
+    if (event.propertyName === 'grid-template-rows' && event.target.classList.contains('list-dd__body')) {
+      window.ScrollTrigger?.refresh();
+    }
+  });
+});
