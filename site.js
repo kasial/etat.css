@@ -10,6 +10,7 @@
    7. PLYNNE PRZEWIJANIE  Lenis, tylko gdy strona laduje biblioteke lenis przed site.js
    8. WOLNIEJSZE TLO     .media-hero-exp: pierwsze dziecko przewija sie wolniej
    9. GALERIA PIONOWA   .gallery-vertical: filmy przenikaja sie razem z tekstami
+   10. ROZWIJANE WIERSZE li z przyciskiem (.icon-toggle-v2) i trescia .h-0 pod nim
 
    Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
    W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
@@ -742,3 +743,20 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
     window.addEventListener('resize', request);
   });
 }));
+
+/* =================== 10. ROZWIJANE WIERSZE =================== */
+// Klikniecie w przycisk z .icon-toggle-v2: li dostaje klase is-active (ikonka zmienia
+// wyglad w stylach), a div pod przyciskiem style="height:auto". Drugie klikniecie zwija.
+runPart('rozwijane wiersze', () => {
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('li > button');
+    if (!button || !button.querySelector('.icon-toggle-v2')) return;
+    const content = button.nextElementSibling;
+    if (!content) return;
+
+    const open = button.parentElement.classList.toggle('is-active');
+    content.style.height = open ? 'auto' : '';
+    button.setAttribute('aria-expanded', String(open));
+    if (window.ScrollTrigger) window.ScrollTrigger.refresh(); // strona zmienila wysokosc
+  });
+});
