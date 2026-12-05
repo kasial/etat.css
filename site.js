@@ -9,6 +9,7 @@
    6. PRZESUWANIE       .js-slides: lapiesz i przesuwasz w poziomie
    7. PLYNNE PRZEWIJANIE  Lenis, tylko gdy strona laduje biblioteke lenis przed site.js
    8. WOLNIEJSZE TLO     .media-hero-exp: pierwsze dziecko przewija sie wolniej
+   9. GALERIA PIONOWA   .gallery-vertical: filmy przenikaja sie razem z tekstami
 
    Kazda czesc dziala tylko, gdy znajdzie swoje elementy.
    W <head> strony zostaje maly skrypt ustawiajacy kolor na starcie. */
@@ -636,5 +637,61 @@ document.addEventListener('DOMContentLoaded', () => runPart('wolniejsze tlo', ()
         invalidateOnRefresh: true,
       },
     });
+  });
+}));
+
+/* =================== 9. GALERIA PIONOWA (.gallery-vertical) =================== */
+// Filmy (.media-fill w .gallery-vertical__medias) leza jeden na drugim i stoja w miejscu,
+// teksty (.site-grid obok nich) przewijaja sie. Gdy kolejny tekst dojdzie okolo srodka
+// ekranu, kolejny film przenika na wierzch. W gore dziala odwrotnie.
+document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', () => {
+  const galleries = document.querySelectorAll('.gallery-vertical');
+  if (!galleries.length) return;
+
+  /* >>> TU ZMIENIASZ PRZENIKANIE <<< */
+  const FADE = 0.6;      // czas przenikania w sekundach
+  const CHANGE_AT = 0.6; // gorna krawedz tekstu: 0.5 = srodek ekranu, wiecej = wczesniej
+
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  galleries.forEach((gallery) => {
+    const videos = [...gallery.querySelectorAll('.gallery-vertical__medias .media-fill')];
+    const texts = [...gallery.querySelectorAll('.site-grid')]
+      .filter((text) => !text.closest('.gallery-vertical__medias'));
+    if (videos.length < 2 || texts.length < 2) return;
+
+    let active = -1;
+    let waiting = false;
+
+    function update() {
+      waiting = false;
+      const line = window.innerHeight * CHANGE_AT;
+      let next = 0;
+      texts.forEach((text, i) => {
+        if (text.getBoundingClientRect().top <= line) next = i;
+      });
+      next = Math.min(next, videos.length - 1);
+      if (next === active) return;
+      active = next;
+      // filmy pod aktywnym zostaja widoczne, wiec przy zmianie nie przeswituje tlo
+      videos.forEach((video, i) => { video.style.opacity = i <= active ? '1' : '0'; });
+    }
+
+    function request() {
+      if (waiting) return;
+      waiting = true;
+      requestAnimationFrame(update);
+    }
+
+    videos.forEach((video) => { video.style.isolation = 'isolate'; });
+    update(); // stan poczatkowy bez animacji
+    if (!calm) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        videos.forEach((video) => { video.style.transition = `opacity ${FADE}s ease`; });
+      }));
+    }
+
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
   });
 }));
