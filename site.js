@@ -827,7 +827,8 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
     }
 
     // caly .case-list__content (tekst i przycisk) jest niewidoczny, dopoki karta nie przejedzie
-    // nad niego; odleglosc liczona od gory tekstu, bo sam blok ma wysokosc calego ekranu
+    // nad niego, i znika, gdy karta z jego zestawu opuszcza ekran; odleglosc liczona od gory
+    // tekstu, bo sam blok ma wysokosc calego ekranu
     function revealDescriptions() {
       if (calm) return;
       const range = window.innerHeight * REVEAL;
@@ -835,8 +836,10 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
         const content = layer.querySelector('.case-list__content');
         const first = content?.querySelector('.js-texts')?.firstElementChild;
         if (!first || !cards[i]) return;
-        const above = first.getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom;
-        const shown = Math.min(1, Math.max(0, above / range));
+        const bottom = cards[i].getBoundingClientRect().bottom;
+        const above = first.getBoundingClientRect().top - bottom; // karta przejechala nad opis
+        const left = bottom; // ile karty zostalo na ekranie
+        const shown = Math.min(1, Math.max(0, Math.min(above, left) / range));
         content.style.opacity = shown === 1 ? '' : shown; // przy pelnej widocznosci dziala backdrop-blur
       });
     }
