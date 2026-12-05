@@ -826,17 +826,25 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
       pauseTimer = setTimeout(stopHidden, inView ? FADE * 1000 : 0);
     }
 
-    // slot DESCRIPTION (klasa contents, wiec opacity dostaja jego dzieci) jest niewidoczny,
-    // dopoki karta nie przejedzie nad niego
+    // opis (tekst i slot DESCRIPTION) jest niewidoczny, dopoki karta nie przejedzie nad niego
+    const descriptions = layers.map((layer) => {
+      const box = layer.querySelector('.js-texts');
+      if (!box) return [];
+      // slot z klasa contents nie ma wlasnego pudelka, wiec bierzemy jego dzieci;
+      // base zachowuje przezroczystosc ze stylow (np. opacity-60 na tekscie)
+      return [...box.children]
+        .flatMap((el) => (el.classList.contains('contents') ? [...el.children] : [el]))
+        .map((el) => ({ el, base: parseFloat(getComputedStyle(el).opacity) }));
+    });
+
     function revealDescriptions() {
       if (calm) return;
       const range = window.innerHeight * REVEAL;
-      layers.forEach((layer, i) => {
-        const items = [...(layer.querySelector('.js-texts > .contents')?.children || [])];
+      descriptions.forEach((items, i) => {
         if (!items.length || !cards[i]) return;
-        const above = items[0].getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom;
+        const above = items[0].el.getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom;
         const shown = Math.min(1, Math.max(0, above / range));
-        items.forEach((item) => { item.style.opacity = shown; });
+        items.forEach(({ el, base }) => { el.style.opacity = base * shown; });
       });
     }
 
