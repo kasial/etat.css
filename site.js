@@ -641,9 +641,9 @@ document.addEventListener('DOMContentLoaded', () => runPart('wolniejsze tlo', ()
 }));
 
 /* =================== 9. GALERIA PIONOWA (.gallery-vertical) =================== */
-// Filmy (.media-fill w .gallery-vertical__medias) leza jeden na drugim i stoja w miejscu,
-// teksty (.site-grid obok nich) przewijaja sie. Gdy kolejny tekst dojdzie okolo srodka
-// ekranu, kolejny film przenika na wierzch. W gore dziala odwrotnie.
+// Warstwy z filmami (cale DIV.ABSOLUTE.INSET-0 w slocie .gallery-vertical__medias) leza
+// jedna na drugiej i stoja w miejscu, teksty (.site-grid) przewijaja sie. Gdy kolejny tekst dojdzie okolo srodka
+// ekranu, kolejna warstwa przenika na wierzch. W gore dziala odwrotnie.
 document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', () => {
   const galleries = document.querySelectorAll('.gallery-vertical');
   if (!galleries.length) return;
@@ -655,7 +655,7 @@ document.addEventListener('DOMContentLoaded', () => runPart('galeria pionowa', (
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   galleries.forEach((gallery) => {
-    const videos = [...gallery.querySelectorAll('.gallery-vertical__medias .media-fill')];
+    const videos = [...gallery.querySelectorAll('.gallery-vertical__medias > * > *')]; // cale warstwy
     const texts = [...gallery.querySelectorAll('.site-grid')]
       .filter((text) => !text.closest('.gallery-vertical__medias'));
     if (videos.length < 2 || texts.length < 2) return;
