@@ -826,25 +826,18 @@ document.addEventListener('DOMContentLoaded', () => runPart('duza lista', () => 
       pauseTimer = setTimeout(stopHidden, inView ? FADE * 1000 : 0);
     }
 
-    // opis (tekst i slot DESCRIPTION) jest niewidoczny, dopoki karta nie przejedzie nad niego
-    const descriptions = layers.map((layer) => {
-      const box = layer.querySelector('.js-texts');
-      if (!box) return [];
-      // slot z klasa contents nie ma wlasnego pudelka, wiec bierzemy jego dzieci;
-      // base zachowuje przezroczystosc ze stylow (np. opacity-60 na tekscie)
-      return [...box.children]
-        .flatMap((el) => (el.classList.contains('contents') ? [...el.children] : [el]))
-        .map((el) => ({ el, base: parseFloat(getComputedStyle(el).opacity) }));
-    });
-
+    // caly .case-list__content (tekst i przycisk) jest niewidoczny, dopoki karta nie przejedzie
+    // nad niego; odleglosc liczona od gory tekstu, bo sam blok ma wysokosc calego ekranu
     function revealDescriptions() {
       if (calm) return;
       const range = window.innerHeight * REVEAL;
-      descriptions.forEach((items, i) => {
-        if (!items.length || !cards[i]) return;
-        const above = items[0].el.getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom;
+      layers.forEach((layer, i) => {
+        const content = layer.querySelector('.case-list__content');
+        const first = content?.querySelector('.js-texts')?.firstElementChild;
+        if (!first || !cards[i]) return;
+        const above = first.getBoundingClientRect().top - cards[i].getBoundingClientRect().bottom;
         const shown = Math.min(1, Math.max(0, above / range));
-        items.forEach(({ el, base }) => { el.style.opacity = base * shown; });
+        content.style.opacity = shown === 1 ? '' : shown; // przy pelnej widocznosci dziala backdrop-blur
       });
     }
 
